@@ -3,6 +3,7 @@ namespace App\Http\Controllers;
 
 use App\Models\AksesKendaraan;
 use App\Models\Kendaraan;
+use App\Models\LogAktivitas;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -67,6 +68,15 @@ class KendaraanController extends Controller
 
         session(['kendaraan_aktif_id' => $kendaraan->id]);
 
+        // Catat audit log aktivitas
+        LogAktivitas::catat(
+            $kendaraan->id,
+            'Kendaraan',
+            'tambah',
+            "Mendaftarkan kendaraan baru {$kendaraan->nama_kendaraan} ({$kendaraan->plat_nomor})",
+            $kendaraan->id
+        );
+
         return redirect()->route('kendaraan.show', $kendaraan)
             ->with('success', 'Kendaraan berhasil ditambahkan.');
     }
@@ -125,6 +135,15 @@ class KendaraanController extends Controller
             'plat_nomor'     => strtoupper($request->plat_nomor),
             'foto'           => $kendaraan->foto,
         ]);
+
+        // Catat audit log aktivitas
+        LogAktivitas::catat(
+            $kendaraan->id,
+            'Kendaraan',
+            'edit',
+            "Memperbarui data informasi kendaraan {$kendaraan->nama_kendaraan}",
+            $kendaraan->id
+        );
 
         return redirect()->route('kendaraan.show', $kendaraan)
             ->with('success', 'Kendaraan berhasil diperbarui.');

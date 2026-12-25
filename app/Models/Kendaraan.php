@@ -38,6 +38,48 @@ class Kendaraan extends Model
         return $this->hasMany(AksesKendaraan::class);
     }
 
+    public function riwayatServis()
+    {
+        return $this->hasMany(RiwayatServis::class, 'kendaraan_id');
+    }
+
+    public function jadwalServis()
+    {
+        return $this->hasMany(JadwalServis::class, 'kendaraan_id');
+    }
+
+    /**
+     * Relasi ke transaksi pengisian BBM kendaraan ini
+     */
+    public function pengisianBbm()
+    {
+        return $this->hasMany(PengisianBbm::class, 'kendaraan_id');
+    }
+
+    /**
+     * Relasi ke data kewajiban pajak kendaraan ini (Tahunan & 5 Tahunan)
+     */
+    public function dataPajak()
+    {
+        return $this->hasMany(DataPajak::class, 'kendaraan_id');
+    }
+
+    /**
+     * Relasi ke catatan jurnal kondisi kendaraan ini
+     */
+    public function jurnalKendaraan()
+    {
+        return $this->hasMany(JurnalKendaraan::class, 'kendaraan_id');
+    }
+
+    /**
+     * Relasi ke log aktivitas kendaraan ini
+     */
+    public function logAktivitas()
+    {
+        return $this->hasMany(LogAktivitas::class, 'kendaraan_id');
+    }
+
     public function getFotoUrlAttribute(): string
     {
         return $this->foto

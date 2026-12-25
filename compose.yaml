@@ -1,0 +1,129 @@
+services:
+  # Service PHP-FPM utama aplikasi Karvio
+  app:
+    build:
+      context: .
+      target: app
+    container_name: karvio-app
+    restart: unless-stopped
+    environment:
+      APP_NAME: ${APP_NAME:-Karvio}
+      APP_ENV: ${APP_ENV:-local}
+      APP_DEBUG: ${APP_DEBUG:-true}
+      APP_KEY: ${APP_KEY:-}
+      APP_URL: ${APP_URL:-http://localhost:8080}
+      APP_LOCALE: ${APP_LOCALE:-id}
+      APP_FALLBACK_LOCALE: ${APP_FALLBACK_LOCALE:-en}
+      TZ: Asia/Jakarta
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_PORT: 3306
+      # Gunakan env khusus Docker agar tidak bentrok dengan DB_USERNAME=root di .env Laragon
+      DB_DATABASE: ${DOCKER_DB_DATABASE:-karvio}
+      DB_USERNAME: ${DOCKER_DB_USERNAME:-karvio}
+      DB_PASSWORD: ${DOCKER_DB_PASSWORD:-secret}
+      SESSION_DRIVER: database
+      CACHE_STORE: database
+      QUEUE_CONNECTION: database
+      MAIL_MAILER: ${MAIL_MAILER:-log}
+      RUN_MIGRATIONS: "true"
+      RUN_SEEDERS: ${RUN_SEEDERS:-false}
+    volumes:
+      - storage_app:/var/www/html/storage/app/public
+      - storage_logs:/var/www/html/storage/logs
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - karvio-net
+
+  # Service Nginx sebagai web server HTTP
+  web:
+    build:
+      context: .
+      target: web
+    container_name: karvio-web
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-8080}:80"
+    volumes:
+      # Shared volume agar foto kendaraan & avatar upload dapat diakses lewat /storage
+      - storage_app:/var/www/html/storage/app/public:ro
+    depends_on:
+      - app
+    networks:
+      - karvio-net
+
+  # Service Scheduler harian untuk menjalankan `karvi:cek-pengingat` pukul 07:00 WIB
+  scheduler:
+    build:
+      context: .
+      target: app
+    container_name: karvio-scheduler
+    restart: unless-stopped
+    command: ["php", "artisan", "schedule:work"]
+    environment:
+      APP_NAME: ${APP_NAME:-Karvio}
+      APP_ENV: ${APP_ENV:-local}
+      APP_DEBUG: ${APP_DEBUG:-true}
+      APP_KEY: ${APP_KEY:-}
+      APP_URL: ${APP_URL:-http://localhost:8080}
+      APP_LOCALE: ${APP_LOCALE:-id}
+      APP_FALLBACK_LOCALE: ${APP_FALLBACK_LOCALE:-en}
+      TZ: Asia/Jakarta
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_PORT: 3306
+      # Gunakan env khusus Docker agar tidak bentrok dengan DB_USERNAME=root di .env Laragon
+      DB_DATABASE: ${DOCKER_DB_DATABASE:-karvio}
+      DB_USERNAME: ${DOCKER_DB_USERNAME:-karvio}
+      DB_PASSWORD: ${DOCKER_DB_PASSWORD:-secret}
+      SESSION_DRIVER: database
+      CACHE_STORE: database
+      QUEUE_CONNECTION: database
+      MAIL_MAILER: ${MAIL_MAILER:-log}
+      RUN_MIGRATIONS: "false"
+    volumes:
+      - storage_app:/var/www/html/storage/app/public
+      - storage_logs:/var/www/html/storage/logs
+    depends_on:
+      db:
+        condition: service_healthy
+      app:
+        condition: service_started
+    networks:
+      - karvio-net
+
+  # Database MySQL 8.0
+  db:
+    image: mysql:8.0
+    container_name: karvio-db
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Jakarta
+      # Hindari bentrok dengan DB_USERNAME=root dari .env Laragon (MySQL melarang MYSQL_USER=root)
+      MYSQL_DATABASE: ${DOCKER_DB_DATABASE:-karvio}
+      MYSQL_USER: ${DOCKER_DB_USERNAME:-karvio}
+      MYSQL_PASSWORD: ${DOCKER_DB_PASSWORD:-secret}
+      MYSQL_ROOT_PASSWORD: ${DOCKER_DB_ROOT_PASSWORD:-rootsecret}
+    ports:
+      - "${FORWARD_DB_PORT:-3307}:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p$$MYSQL_ROOT_PASSWORD --silent || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    networks:
+      - karvio-net
+
+volumes:
+  mysql_data:
+  storage_app:
+  storage_logs:
+
+networks:
+  karvio-net:
+    driver: bridge

@@ -1,56 +1,85 @@
 <x-guest-layout>
-    <form method="POST" action="{{ route('register') }}">
+    <x-slot name="title">Daftar</x-slot>
+
+    {{-- Heading --}}
+    <div class="mb-6">
+        <h2 class="font-heading text-2xl font-bold text-white">Buat akun baru</h2>
+        <p class="mt-1 text-sm text-white/60">Daftarkan diri Anda dan mulai pantau kendaraan dengan mudah.</p>
+    </div>
+
+    <form method="POST" action="{{ route('register') }}" class="space-y-4">
         @csrf
 
-        <!-- Nama -->
+        {{-- Nama Lengkap --}}
         <div>
-            <x-input-label for="nama" :value="__('Nama Lengkap')" />
-            <x-text-input id="nama" class="block mt-1 w-full" type="text" name="nama" :value="old('nama')" required
-                autofocus autocomplete="name" />
-            <x-input-error :messages="$errors->get('nama')" class="mt-2" />
+            <label for="nama" class="block text-sm font-medium text-white/80 mb-1.5">Nama Lengkap</label>
+            <input id="nama" type="text" name="nama" value="{{ old('nama') }}" required autofocus
+                autocomplete="name" placeholder="Nama lengkap Anda"
+                class="karvio-input w-full px-4 py-2.5 rounded-lg text-sm focus:outline-none transition">
+            @error('nama')
+                <p class="mt-1.5 text-xs text-red-300">{{ $message }}</p>
+            @enderror
         </div>
 
-        <!-- Email -->
-        <div class="mt-4">
-            <x-input-label for="email" :value="__('Email')" />
-            <x-text-input id="email" class="block mt-1 w-full" type="email" name="email" :value="old('email')"
-                required autocomplete="username" />
-            <x-input-error :messages="$errors->get('email')" class="mt-2" />
+        {{-- Email --}}
+        <div>
+            <label for="email" class="block text-sm font-medium text-white/80 mb-1.5">Alamat Email</label>
+            <input id="email" type="email" name="email" value="{{ old('email') }}" required
+                autocomplete="username" placeholder="nama@email.com"
+                class="karvio-input w-full px-4 py-2.5 rounded-lg text-sm focus:outline-none transition">
+            @error('email')
+                <p class="mt-1.5 text-xs text-red-300">{{ $message }}</p>
+            @enderror
         </div>
 
-        <!-- No HP -->
-        <div class="mt-4">
-            <x-input-label for="no_hp" :value="__('No. HP (Opsional)')" />
-            <x-text-input id="no_hp" class="block mt-1 w-full" type="text" name="no_hp" :value="old('no_hp')"
-                autocomplete="tel" />
-            <x-input-error :messages="$errors->get('no_hp')" class="mt-2" />
+        {{-- No HP --}}
+        <div>
+            <label for="no_hp" class="block text-sm font-medium text-white/80 mb-1.5">
+                No. HP <span class="text-white/40 font-normal">(opsional)</span>
+            </label>
+            <input id="no_hp" type="text" name="no_hp" value="{{ old('no_hp') }}"
+                autocomplete="tel" placeholder="08xxxxxxxxxx"
+                class="karvio-input w-full px-4 py-2.5 rounded-lg text-sm focus:outline-none transition">
+            @error('no_hp')
+                <p class="mt-1.5 text-xs text-red-300">{{ $message }}</p>
+            @enderror
         </div>
 
-        <!-- Password -->
-        <div class="mt-4">
-            <x-input-label for="password" :value="__('Password')" />
-            <x-text-input id="password" class="block mt-1 w-full" type="password" name="password" required
-                autocomplete="new-password" />
-            <x-input-error :messages="$errors->get('password')" class="mt-2" />
+        {{-- Password --}}
+        <div>
+            <label for="password" class="block text-sm font-medium text-white/80 mb-1.5">Password</label>
+            <input id="password" type="password" name="password" required
+                autocomplete="new-password" placeholder="Min. 8 karakter"
+                class="karvio-input w-full px-4 py-2.5 rounded-lg text-sm focus:outline-none transition">
+            @error('password')
+                <p class="mt-1.5 text-xs text-red-300">{{ $message }}</p>
+            @enderror
         </div>
 
-        <!-- Konfirmasi Password -->
-        <div class="mt-4">
-            <x-input-label for="password_confirmation" :value="__('Konfirmasi Password')" />
-            <x-text-input id="password_confirmation" class="block mt-1 w-full" type="password"
-                name="password_confirmation" required autocomplete="new-password" />
-            <x-input-error :messages="$errors->get('password_confirmation')" class="mt-2" />
+        {{-- Konfirmasi Password --}}
+        <div>
+            <label for="password_confirmation" class="block text-sm font-medium text-white/80 mb-1.5">Konfirmasi Password</label>
+            <input id="password_confirmation" type="password" name="password_confirmation" required
+                autocomplete="new-password" placeholder="Ulangi password"
+                class="karvio-input w-full px-4 py-2.5 rounded-lg text-sm focus:outline-none transition">
+            @error('password_confirmation')
+                <p class="mt-1.5 text-xs text-red-300">{{ $message }}</p>
+            @enderror
         </div>
 
-        <div class="flex items-center justify-end mt-4">
-            <a class="underline text-sm text-gray-600 hover:text-gray-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
-                href="{{ route('login') }}">
-                {{ __('Sudah punya akun?') }}
+        {{-- Submit --}}
+        <div class="pt-1">
+            <button type="submit" class="btn-primary w-full py-3 rounded-lg text-sm tracking-wide">
+                Buat Akun
+            </button>
+        </div>
+
+        {{-- Login Link --}}
+        <p class="text-center text-sm text-white/60">
+            Sudah punya akun?
+            <a href="{{ route('login') }}" class="text-white font-semibold hover:underline">
+                Masuk di sini
             </a>
-
-            <x-primary-button class="ms-4">
-                {{ __('Daftar') }}
-            </x-primary-button>
-        </div>
+        </p>
     </form>
 </x-guest-layout>

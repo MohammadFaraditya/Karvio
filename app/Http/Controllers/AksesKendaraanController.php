@@ -80,6 +80,11 @@ class AksesKendaraanController extends Controller
     {
         $this->assertOwner($kendaraan);
 
+        // Pastikan baris akses benar-benar milik kendaraan yang diminta (cegah IDOR lintas kendaraan)
+        if ($akses->kendaraan_id !== $kendaraan->id) {
+            abort(404);
+        }
+
         $request->validate([
             'role' => ['required', 'in:Editor,Viewer'],
         ]);
@@ -96,6 +101,11 @@ class AksesKendaraanController extends Controller
     public function destroy(Kendaraan $kendaraan, AksesKendaraan $akses): RedirectResponse
     {
         $this->assertOwner($kendaraan);
+
+        // Pastikan baris akses benar-benar milik kendaraan yang diminta (cegah IDOR lintas kendaraan)
+        if ($akses->kendaraan_id !== $kendaraan->id) {
+            abort(404);
+        }
 
         if ($akses->role === 'Owner') {
             return back()->with('error', 'Akses Owner tidak dapat dicabut.');

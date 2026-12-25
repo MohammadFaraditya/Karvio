@@ -1,3 +1,40 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+    body {
+        @apply bg-[#F7F9FA] text-[#1A2B3C] font-sans antialiased;
+    }
+
+    h1, h2, h3, .font-heading {
+        font-family: 'Space Grotesk', 'Inter', sans-serif;
+    }
+}
+
+@layer components {
+    /* Badge plat nomor sesuai DESIGN.md: border navy 1.5px, radius 6px, mono berspasi lebar */
+    .badge-plat {
+        @apply inline-flex items-center font-mono font-semibold text-xs tracking-wider text-[#0B3478] bg-white border-[1.5px] border-[#0B3478] px-2 py-0.5 rounded-[6px] uppercase;
+    }
+
+    /* Kartu flat & clean sesuai DESIGN.md */
+    .karvio-card {
+        @apply bg-white border border-[#E2E8ED] rounded-2xl;
+    }
+
+    /* Kartu utama kendaraan dengan shadow halus */
+    .karvio-card-hero {
+        @apply bg-white border border-[#E2E8ED] rounded-2xl shadow-[0_1px_3px_rgba(11,52,120,0.08)];
+    }
+
+    /* Tombol utama navy */
+    .karvio-btn-primary {
+        @apply inline-flex items-center justify-center gap-1.5 bg-[#0B3478] hover:bg-[#082659] text-white text-sm font-medium px-4 py-2 rounded-lg transition focus:outline-none focus:ring-2 focus:ring-[#0B3478]/30;
+    }
+
+    /* Tombol sekunder outline */
+    .karvio-btn-secondary {
+        @apply inline-flex items-center justify-center gap-1.5 bg-white border border-[#E2E8ED] hover:bg-[#EEF1F4] text-[#0B3478] text-sm font-medium px-3.5 py-2 rounded-lg transition focus:outline-none focus:ring-2 focus:ring-[#0B3478]/20;
+    }
+}

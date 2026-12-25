@@ -18,6 +18,8 @@ class User extends Authenticatable
         'password',
         'avatar',
         'notif_email',
+        'is_banned',  // Diizinkan agar factory test dapat menyetel nilai default
+        'banned_at',
     ];
 
     protected $hidden = [
@@ -31,6 +33,8 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password'          => 'hashed',
             'notif_email'       => 'boolean',
+            'is_banned'         => 'boolean', // Cast agar isBanned() tidak mengembalikan null
+            'banned_at'         => 'datetime',
         ];
     }
 
@@ -49,5 +53,13 @@ class User extends Authenticatable
         return $this->avatar
             ? asset('storage/' . $this->avatar)
             : asset('images/default-avatar.png');
+    }
+
+    /**
+     * Cek apakah user sedang di-ban. Menggunakan (bool) cast untuk aman menghadapi nilai null pada env testing SQLite.
+     */
+    public function isBanned(): bool
+    {
+        return (bool) $this->is_banned;
     }
 }
