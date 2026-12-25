@@ -7,6 +7,7 @@ use App\Models\JadwalServis;
 use App\Models\Kendaraan;
 use App\Models\LogAktivitas;
 use App\Models\RiwayatServis;
+use App\Services\OdometerReminderService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -80,12 +81,19 @@ class ServisController extends Controller
         ]);
 
         // Auto-update odometer kendaraan jika lebih tinggi
-        if ($request->odometer > $kendaraan->odometer_terakhir) {
-            $kendaraan->update(['odometer_terakhir' => $request->odometer]);
+        $odometerLama = (int) $kendaraan->odometer_terakhir;
+        $odometerBaru = (int) $request->odometer;
+        if ($odometerBaru > $odometerLama) {
+            $kendaraan->update(['odometer_terakhir' => $odometerBaru]);
         }
 
-        // Auto-update servis_terakhir & odometer_servis_terakhir di jadwal_servis jika komponen cocok
+        // Sinkronkan jadwal_servis terlebih dahulu agar komponen yang baru diservis tidak memicu warning palsu
         $this->syncJadwalServis($kendaraan->id, $request->jenis_servis);
+
+        // Evaluasi jadwal servis komponen lain & lonjakan odometer setelah sync
+        $warnings = $odometerBaru > $odometerLama
+            ? OdometerReminderService::cekSetelahUpdate($kendaraan, $odometerLama, $odometerBaru)
+            : [];
 
         // Catat audit log aktivitas
         LogAktivitas::catat(
@@ -96,8 +104,14 @@ class ServisController extends Controller
             $servis->id
         );
 
-        return redirect()->route('kendaraan.servis.index', $kendaraan)
+        $redirect = redirect()->route('kendaraan.servis.index', $kendaraan)
             ->with('success', 'Riwayat servis berhasil ditambahkan.');
+
+        if (! empty($warnings)) {
+            $redirect->with('warnings', $warnings);
+        }
+
+        return $redirect;
     }
 
     public function edit(Kendaraan $kendaraan, RiwayatServis $servis): View
@@ -152,16 +166,22 @@ class ServisController extends Controller
         ]);
 
         // Recalculate max odometer untuk kendaraan jika perlu
-        $maxOdometer = RiwayatServis::where('kendaraan_id', $kendaraan->id)->max('odometer');
-        if ($maxOdometer && $maxOdometer > $kendaraan->odometer_terakhir) {
+        $odometerLama = (int) $kendaraan->odometer_terakhir;
+        $maxOdometer  = (int) RiwayatServis::where('kendaraan_id', $kendaraan->id)->max('odometer');
+        if ($maxOdometer > $odometerLama) {
             $kendaraan->update(['odometer_terakhir' => $maxOdometer]);
         }
 
-        // Recalculate jadwal servis lama & baru
+        // Recalculate jadwal servis lama & baru sebelum evaluasi warning
         $this->syncJadwalServis($kendaraan->id, $oldJenisServis);
         if ($oldJenisServis !== $request->jenis_servis) {
             $this->syncJadwalServis($kendaraan->id, $request->jenis_servis);
         }
+
+        // Evaluasi jadwal servis & lonjakan odometer jika odometer meningkat
+        $warnings = $maxOdometer > $odometerLama
+            ? OdometerReminderService::cekSetelahUpdate($kendaraan, $odometerLama, $maxOdometer)
+            : [];
 
         // Catat audit log aktivitas
         LogAktivitas::catat(
@@ -172,8 +192,14 @@ class ServisController extends Controller
             $servis->id
         );
 
-        return redirect()->route('kendaraan.servis.index', $kendaraan)
+        $redirect = redirect()->route('kendaraan.servis.index', $kendaraan)
             ->with('success', 'Riwayat servis berhasil diperbarui.');
+
+        if (! empty($warnings)) {
+            $redirect->with('warnings', $warnings);
+        }
+
+        return $redirect;
     }
 
     public function destroy(Kendaraan $kendaraan, RiwayatServis $servis): RedirectResponse

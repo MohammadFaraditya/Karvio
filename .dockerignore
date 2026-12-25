@@ -32,4 +32,3 @@ tests/
 
 bootstrap/cache/*.php
 vendor
-node_modules
